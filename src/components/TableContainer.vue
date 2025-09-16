@@ -3,7 +3,9 @@
     <!-- 数据统计 -->
     <div class="table-stats">
       <span class="stats-item">
-        总计 {{ totalRecords }} 条记录
+        <!-- <Calendar class="w-4 h-4" />  -->
+        总计 {{ totalRecords }}条记录
+        
       </span>
       <span class="stats-item">
         筛选后 {{ filteredRecordsLength }} 条记录
@@ -34,11 +36,10 @@
         <div
             class="table-header-scroll"
             ref="headerScrollRef"
-            @scroll="handleHeaderScroll"
         >
           <div class="table-header" :style="{ width: totalTableWidth + 'px' }">
-            <!-- 复选框列 -->
-            <div class="header-cell checkbox-cell">
+            <!-- 复选框列（固定在最左侧） -->
+            <div class="header-cell checkbox-cell fixed-checkbox">
               <input
                   type="checkbox"
                   :checked="allSelected"
@@ -46,43 +47,44 @@
               />
             </div>
 
-            <!-- 字段列 -->
-            <div
-                v-for="(field, index) in visibleFields"
-                :key="`header-${field.id}`"
-                class="header-cell"
-                :class="{
-                'dragging': dragState.isDragging && dragState.dragIndex === index && dragState.dragType === 'column',
-                'drop-target': dragState.dropTarget === index && dragState.dragType === 'column',
-                'resizing': resizeState.isResizing && resizeState.columnIndex === index
-              }"
-                :style="getColumnStyle(field)"
-                :draggable="!resizeState.isResizing"
-                @dragstart="startColumnDrag($event, index)"
-                @dragend="endColumnDrag"
-                @dragover="handleColumnDragOver($event, index)"
-                @drop="handleColumnDrop($event, index)"
-            >
-              <div class="header-content" @mousedown="handleHeaderMouseDown">
-                <div
-                    class="drag-handle"
-                    @mousedown.stop="handleDragHandleMouseDown($event, index)"
-                >
-                  <GripVertical class="w-4 h-4" />
-                </div>
-                <component :is="getFieldIcon(field.type)" class="w-4 h-4" />
-                <span class="field-name">{{ field.name }}</span>
-                <button class="field-menu-btn" @click.stop="showFieldMenu($event, field)">
-                  <ChevronDown class="w-3 h-3" />
-                </button>
-              </div>
-
-              <!-- 列宽调整手柄 - 优化拖拽冲突 -->
+            <!-- 可横向移动的字段列容器 -->
+            <div class="header-cells" :style="{ transform: `translateX(${-headerOffset}px)` }">
               <div
-                  class="resize-handle"
-                  @mousedown.stop.prevent="startColumnResize($event, index)"
-                  @dragstart.prevent
-              ></div>
+                  v-for="(field, index) in visibleFields"
+                  :key="`header-${field.id}`"
+                  class="header-cell"
+                  :class="{
+                  'dragging': dragState.isDragging && dragState.dragIndex === index && dragState.dragType === 'column',
+                  'drop-target': dragState.dropTarget === index && dragState.dragType === 'column',
+                  'resizing': resizeState.isResizing && resizeState.columnIndex === index
+                }"
+                  :style="getColumnStyle(field)"
+                  :draggable="!resizeState.isResizing"
+                  @dragstart="startColumnDrag($event, index)"
+                  @dragend="endColumnDrag"
+                  @dragover="handleColumnDragOver($event, index)"
+                  @drop="handleColumnDrop($event, index)"
+              >
+                <div class="header-content" @mousedown="handleHeaderMouseDown">
+                  <div
+                      class="drag-handle"
+                      @mousedown.stop="handleDragHandleMouseDown($event, index)"
+                  >
+                    <GripVertical class="w-4 h-4" />
+                  </div>
+                  <span class="field-name">{{ field.name }}</span>
+                  <button class="field-menu-btn" @click.stop="showFieldMenu($event, field)">
+                    <ChevronDown class="w-3 h-3" />
+                  </button>
+                </div>
+
+                <!-- 列宽调整手柄 - 优化拖拽冲突 -->
+                <div
+                    class="resize-handle"
+                    @mousedown.stop.prevent="startColumnResize($event, index)"
+                    @dragstart.prevent
+                ></div>
+              </div>
             </div>
           </div>
         </div>
@@ -97,7 +99,8 @@
         <div class="table-body" :style="{ width: totalTableWidth + 'px' }">
           <div
               v-for="(record, rowIndex) in displayRecords"
-              :key="`row-${record.id}`"
+              :data-key="`row-${record.id}-${rowIndex}`"
+              :key="`row-${record.id}-${rowIndex}`"
               class="table-row"
               :class="{
               selected: selectedRecords.includes(record.id),
@@ -110,8 +113,8 @@
               @dragover="handleRowDragOver($event, rowIndex)"
               @drop="handleRowDrop($event, rowIndex)"
           >
-            <!-- 复选框列 -->
-            <div class="row-cell checkbox-cell">
+            <!-- 复选框列（固定左侧） -->
+            <div class="row-cell checkbox-cell fixed-checkbox">
               <input
                   type="checkbox"
                   :checked="selectedRecords.includes(record.id)"
@@ -127,7 +130,7 @@
             <!-- 数据列 -->
             <div
                 v-for="(field, fieldIndex) in visibleFields"
-                :key="`cell-${record.id}-${field.id}`"
+                :key="`cell-${record.id}-${field.id}-${fieldIndex}`"
                 class="row-cell"
                 :style="getColumnStyle(field)"
                 @click="handleCellClick(record.id, field.id)"
@@ -150,6 +153,7 @@
                   :field="field"
                   :editing="false"
               />
+              <!-- <div>{{ record }}</div> -->
             </div>
           </div>
         </div>
@@ -181,9 +185,10 @@
     <!-- 加载状态 -->
     <div v-if="isLoading" class="loading-overlay">
       <div class="loading-spinner">
-        <Loader2 class="w-6 h-6 animate-spin" />
-        <span>加载中...</span>
+<!--        <Loader2 class="w-6 h-6 animate-spin" />-->
+
       </div>
+      <div>加载中...</div>
     </div>
 
     <!-- 空状态 -->
@@ -200,7 +205,7 @@
 
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
-import { Trash2, RefreshCw, Loader2, Database, GripVertical, ChevronDown } from 'lucide-vue-next'
+import { Trash2, RefreshCw, Loader2, Database, GripVertical, ChevronDown, Calendar } from 'lucide-vue-next'
 import { useTableStore } from '@/stores/table'
 import { getFieldIcon } from '@/utils'
 import CellEditor from './CellEditor.vue'
@@ -216,6 +221,9 @@ const showFieldManagerModal = ref(false)
 // 滚动同步状态
 const isHeaderScrolling = ref(false)
 const isBodyScrolling = ref(false)
+
+// 表头位移，跟随 body 水平滚动
+const headerOffset = ref(0)
 
 // 拖拽状态
 const dragState = ref({
@@ -237,6 +245,11 @@ const resizeState = ref({
   startX: 0,
   startWidth: 0
 })
+
+// 列宽调整 - rAF 防抖节流
+let resizeRafId: number | null = null
+let pendingWidth: number | null = null
+let pendingFieldId: string | null = null
 
 // 编辑状态
 const editingCell = ref<{ recordId: string; fieldId: string } | null>(null)
@@ -271,7 +284,10 @@ const filteredRecordsLength = computed(() => filteredRecords.value?.length || 0)
 // 限制显示的记录数量以提高性能
 const displayRecords = computed(() => {
   const records = filteredRecords.value
-  return records ? records.slice(0, 100) : []
+  console.log("🚀 ~ records:", records)
+
+  return records
+  // return records ? records.slice(0, 100) : []
 })
 
 // 计算表格总宽度
@@ -298,37 +314,27 @@ const dragIndicatorStyle = computed(() => ({
 }))
 
 // 滚动同步处理 - 修复滚动不同频问题
-const handleHeaderScroll = (event: Event) => {
-  if (isBodyScrolling.value) return
-
-  isHeaderScrolling.value = true
-  const target = event.target as HTMLElement
-
-  if (bodyScrollRef.value) {
-    bodyScrollRef.value.scrollLeft = target.scrollLeft
-  }
-
-  // 使用 requestAnimationFrame 确保同步完成后再重置标志
-  requestAnimationFrame(() => {
-    isHeaderScrolling.value = false
-  })
-}
+//TODO 真的有改善吗？
+// 头部不再作为滚动源
+const handleHeaderScroll = (_event: Event) => {}
 
 const handleBodyScroll = (event: Event) => {
+  // console.log("🚀 ~ handleBodyScroll ~ handleBodyScroll:", handleBodyScroll)
   if (isHeaderScrolling.value) return
 
   isBodyScrolling.value = true
   const target = event.target as HTMLElement
 
-  if (headerScrollRef.value) {
-    headerScrollRef.value.scrollLeft = target.scrollLeft
-  }
+  // 直接用 body 的 scrollLeft 驱动表头位移
+  headerOffset.value = target.scrollLeft
 
   // 使用 requestAnimationFrame 确保同步完成后再重置标志
   requestAnimationFrame(() => {
     isBodyScrolling.value = false
   })
 }
+
+
 
 // 优化拖拽冲突处理
 const handleHeaderMouseDown = (event: MouseEvent) => {
@@ -511,21 +517,43 @@ const startColumnResize = (event: MouseEvent, index: number) => {
 
   // 阻止拖拽事件
   document.body.style.userSelect = 'none'
+
+  // 初始化待处理字段
+  pendingFieldId = field.id
 }
 
+// 使用 requestAnimationFrame 做防抖/节流
 const handleColumnResize = (event: MouseEvent) => {
   if (!resizeState.value.isResizing) return
 
   const deltaX = event.clientX - resizeState.value.startX
-  const newWidth = Math.max(80, resizeState.value.startWidth + deltaX)
+  const newWidth = Math.max(120, resizeState.value.startWidth + deltaX) // 每列最小宽度120px
 
-  const field = visibleFields.value[resizeState.value.columnIndex]
-  if (field) {
-    updateField(field.id, { width: newWidth })
+  // 记录待更新宽度，按帧提交
+  pendingWidth = newWidth
+
+  if (resizeRafId == null) {
+    resizeRafId = requestAnimationFrame(() => {
+      resizeRafId = null
+      if (pendingFieldId && pendingWidth != null) {
+        updateField(pendingFieldId, { width: pendingWidth })
+      }
+    })
   }
 }
 
 const endColumnResize = () => {
+  // 结束时强制最后一次提交，确保宽度一致
+  if (pendingFieldId && pendingWidth != null) {
+    updateField(pendingFieldId, { width: pendingWidth })
+  }
+  if (resizeRafId != null) {
+    cancelAnimationFrame(resizeRafId)
+    resizeRafId = null
+  }
+  pendingWidth = null
+  pendingFieldId = null
+
   resizeState.value = {
     isResizing: false,
     columnIndex: -1,
@@ -536,7 +564,7 @@ const endColumnResize = () => {
   document.removeEventListener('mousemove', handleColumnResize)
   document.removeEventListener('mouseup', endColumnResize)
   document.body.classList.remove('resizing-column')
-  document.body.style.userSelect = ''
+  document.body.style.userSelect = '' //TODO 这里只是简单的设置和去掉，那准确点，应该设置前保存旧值，结束后还原
 }
 
 // 拖拽位置更新
@@ -701,7 +729,7 @@ onUnmounted(() => {
 }
 
 .table-header-scroll {
-  overflow-x: auto;
+  overflow-x: hidden;
   overflow-y: hidden;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -717,6 +745,10 @@ onUnmounted(() => {
   min-height: 44px;
 }
 
+.header-cells {
+  display: flex;
+}
+
 .header-cell {
   border-right: 1px solid #e2e8f0;
   display: flex;
@@ -726,8 +758,9 @@ onUnmounted(() => {
   color: #374151;
   position: relative;
   cursor: move;
-  transition: all 0.2s;
+  /* transition: all 0.2s; */
   background: #f8fafc;
+  box-sizing: border-box;
 }
 
 .header-cell:hover {
@@ -746,7 +779,9 @@ onUnmounted(() => {
 }
 
 .header-cell.resizing {
-  background: #f1f5f9;
+  /* background: #f1f5f9; */
+  background: red;
+  /* visibility: hidden; */
 }
 
 .checkbox-cell {
@@ -756,6 +791,15 @@ onUnmounted(() => {
   justify-content: center;
   cursor: default;
   flex-shrink: 0;
+}
+
+.fixed-checkbox {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+  background: #f8fafc;
+  /* box-shadow: 4px 0 8px -4px rgba(0, 0, 0, 0.15); */
+  will-change: left;
 }
 
 .header-content {
@@ -815,7 +859,8 @@ onUnmounted(() => {
   bottom: 0;
   width: 4px;
   cursor: col-resize;
-  background: transparent;
+  background: blue;
+  /* background: transparent; */
   z-index: 10;
 }
 
@@ -887,6 +932,16 @@ onUnmounted(() => {
   color: #374151;
   position: relative;
   overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* 覆盖 .row-cell 的 position，使粘性定位生效 */
+.row-cell.fixed-checkbox {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+  background: #f8fafc;
+  /* box-shadow: 4px 0 8px -4px rgba(0, 0, 0, 0.15); */
 }
 
 .drag-indicator {
@@ -921,16 +976,11 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-direction: column;
   z-index: 1000;
 }
 
-.loading-spinner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  color: #64748b;
-}
+
 
 .empty-state {
   flex: 1;

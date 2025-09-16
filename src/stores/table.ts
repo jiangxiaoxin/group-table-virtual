@@ -6,7 +6,8 @@ import { generateId } from "@/utils"
 export const useTableStore = defineStore("table", () => {
   // 状态 - 添加默认值
   const fields = ref<Field[]>([
-    { id: "title", name: "任务描述", type: "text", width: 200, visible: true, required: true },
+    { id: "id", name: "id", type: "text", width: 200, visible: true, required: true },
+    { id: "title", name: "任务描述123", type: "text", width: 200, visible: true, required: true },
     { id: "details", name: "任务情况总结", type: "text", width: 250, visible: true },
     { id: "assignee", name: "任务执行人", type: "user", width: 120, visible: true },
     { id: "status", name: "进展", type: "select", width: 100, visible: true, options: ["进行中", "已完成", "待开始"] },
@@ -24,65 +25,82 @@ export const useTableStore = defineStore("table", () => {
     },
   ])
 
-  const records = ref<Record[]>([
-    {
-      id: "1",
-      createdAt: "2024-01-01T00:00:00Z",
-      updatedAt: "2024-01-01T00:00:00Z",
-      title: "完成年度财务报告",
-      details: "任务执行人于小平正在进行年度财务报告的整理工作",
-      assignee: "周北北",
-      status: "进行中",
-      startDate: "2024-11-18",
-      endDate: "2025-11-01",
-      isOverdue: false,
-      completedDate: "",
-      priority: "重要紧急",
-    },
-    {
-      id: "2",
-      createdAt: "2024-01-02T00:00:00Z",
-      updatedAt: "2024-01-02T00:00:00Z",
-      title: "组织年度员工团建活动",
-      details: "任务已经完成，团建活动成功举办",
-      assignee: "周北北",
-      status: "已完成",
-      startDate: "2024-11-08",
-      endDate: "2025-12-26",
-      isOverdue: false,
-      completedDate: "2024-11-16",
-      priority: "重要紧急",
-    },
-    {
-      id: "3",
-      createdAt: "2024-01-03T00:00:00Z",
-      updatedAt: "2024-01-03T00:00:00Z",
-      title: "更新公司网站",
-      details: "网站更新任务由黄泡泡负责，正在进行中",
-      assignee: "黄泡泡",
-      status: "进行中",
-      startDate: "2023-02-04",
-      endDate: "2025-11-20",
-      isOverdue: false,
-      completedDate: "",
-      priority: "紧急不重要",
-    },
-    {
-      id: "4",
-      createdAt: "2024-01-04T00:00:00Z",
-      updatedAt: "2024-01-04T00:00:00Z",
-      title: "招聘新员工",
-      details: "招聘新员工的任务正在进行中",
-      assignee: "周北北",
-      status: "进行中",
-      startDate: "2024-11-27",
-      endDate: "2025-11-20",
-      isOverdue: false,
-      completedDate: "",
-      priority: "紧急不重要",
-    },
-    {
-      id: "5",
+
+  const baseRecords : Array<Record>= [{
+    id: "1",
+    createdAt: "2024-01-01T00:00:00Z",
+    updatedAt: "2024-01-01T00:00:00Z",
+    title: "完成年度财务报告",
+    details: "任务执行人于小平正在进行年度财务报告的整理工作",
+    assignee: "周北北",
+    status: "进行中",
+    startDate: "2024-11-18",
+    endDate: "2025-11-01",
+    isOverdue: false,
+    completedDate: "",
+    priority: "重要紧急",
+  },
+  {
+    id: "2",
+    createdAt: "2024-01-02T00:00:00Z",
+    updatedAt: "2024-01-02T00:00:00Z",
+    title: "组织年度员工团建活动",
+    details: "任务已经完成，团建活动成功举办",
+    assignee: "周北北",
+    status: "已完成",
+    startDate: "2024-11-08",
+    endDate: "2025-12-26",
+    isOverdue: false,
+    completedDate: "2024-11-16",
+    priority: "重要紧急",
+  },
+  {
+    id: "3",
+    createdAt: "2024-01-03T00:00:00Z",
+    updatedAt: "2024-01-03T00:00:00Z",
+    title: "更新公司网站",
+    details: "网站更新任务由黄泡泡负责，正在进行中",
+    assignee: "黄泡泡",
+    status: "进行中",
+    startDate: "2023-02-04",
+    endDate: "2025-11-20",
+    isOverdue: false,
+    completedDate: "",
+    priority: "紧急不重要",
+  },
+  {
+    id: "4",
+    createdAt: "2024-01-04T00:00:00Z",
+    updatedAt: "2024-01-04T00:00:00Z",
+    title: "招聘新员工",
+    details: "招聘新员工的任务正在进行中",
+    assignee: "周北北",
+    status: "进行中",
+    startDate: "2024-11-27",
+    endDate: "2025-11-20",
+    isOverdue: false,
+    completedDate: "",
+    priority: "紧急不重要",
+  },
+  {
+    id: "5",
+    createdAt: "2024-01-05T00:00:00Z",
+    updatedAt: "2024-01-05T00:00:00Z",
+    title: "开发新产品",
+    details: "任务执行人黄泡泡准备开始新产品开发",
+    assignee: "黄泡泡",
+    status: "待开始",
+    startDate: "2024-12-03",
+    endDate: "2025-10-01",
+    isOverdue: false,
+    completedDate: "",
+    priority: "重要不紧急",
+  }]
+
+
+  const autoAddRecords: Array<Record> = new Array(100).fill(null).map((item, index) => {
+    return {
+      id: (index + baseRecords.length + 1).toString(),
       createdAt: "2024-01-05T00:00:00Z",
       updatedAt: "2024-01-05T00:00:00Z",
       title: "开发新产品",
@@ -94,8 +112,10 @@ export const useTableStore = defineStore("table", () => {
       isOverdue: false,
       completedDate: "",
       priority: "重要不紧急",
-    },
-  ])
+    }
+  })
+
+  const records = ref<Record[]>(baseRecords.concat(autoAddRecords))
 
   const views = ref<View[]>([
     {
@@ -205,6 +225,7 @@ export const useTableStore = defineStore("table", () => {
   })
 
   const groupedRecords = computed(() => {
+    debugger
     if (!groupBy.value) return []
 
     const groups = new Map<string, Record[]>()
@@ -303,6 +324,9 @@ export const useTableStore = defineStore("table", () => {
     }
   }
 
+  /**
+   * 列切换visible 就是通过这里更新的
+   */
   const updateField = (id: string, data: Partial<Field>) => {
     try {
       const index = fields.value?.findIndex((f) => f.id === id) ?? -1

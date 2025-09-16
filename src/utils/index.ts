@@ -1,3 +1,5 @@
+import { Trash2, RefreshCw, Loader2, Database, GripVertical, ChevronDown, Calendar, Hash, CheckSquare } from 'lucide-vue-next'
+
 export function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substr(2)
 }
@@ -60,15 +62,15 @@ export function copyToClipboard(text: string): Promise<void> {
   }
 }
 
-export function getFieldIcon(type: string): string {
-  const iconMap: Record<string, string> = {
+export function getFieldIcon(type: string): any {
+  const iconMap: Record<string, any> = {
     text: "Type",
-    number: "Hash",
-    date: "Calendar",
+    number: Hash,
+    date: Calendar,
     select: "ChevronDown",
     multiSelect: "Tags",
     user: "User",
-    checkbox: "CheckSquare",
+    checkbox: CheckSquare,
     url: "Link",
     email: "Mail",
     phone: "Phone",

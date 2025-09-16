@@ -13,7 +13,7 @@
 <!--        <ViewTabs />-->
         
         <!-- 工具栏 -->
-        <TableToolbar />
+        <TableToolbar/>
         
         <!-- 表格容器 -->
         <TableContainer @performance-update="handlePerformanceUpdate" />
@@ -71,6 +71,7 @@ const visibleRecords = computed(() => {
 const handlePerformanceUpdate = () => {
   performanceMonitorRef.value?.measurePerformance()
 }
+
 
 // 提供给子组件使用
 provide('showFieldManager', showFieldManager)

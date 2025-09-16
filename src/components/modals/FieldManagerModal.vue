@@ -2,7 +2,7 @@
   <div class="modal-overlay" @click="$emit('close')">
     <div class="modal-content" @click.stop>
       <div class="modal-header">
-        <h3>字段管理</h3>
+        <h3>字段管理12</h3>
         <button @click="$emit('close')" class="close-btn">
           <X class="w-4 h-4" />
         </button>

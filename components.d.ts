@@ -20,10 +20,13 @@ declare module 'vue' {
     PerformanceMonitor: typeof import('./src/components/PerformanceMonitor.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    SimpleVirtualTable: typeof import('./src/components/SimpleVirtualTable.vue')['default']
+    StableVirtualTable: typeof import('./src/components/StableVirtualTable.vue')['default']
     TableContainer: typeof import('./src/components/TableContainer.vue')['default']
     TableToolbar: typeof import('./src/components/TableToolbar.vue')['default']
     ViewTabs: typeof import('./src/components/ViewTabs.vue')['default']
     VirtualRow: typeof import('./src/components/VirtualRow.vue')['default']
     VirtualTable: typeof import('./src/components/VirtualTable.vue')['default']
+    VirtualTableTest: typeof import('./src/components/VirtualTableTest.vue')['default']
   }
 }

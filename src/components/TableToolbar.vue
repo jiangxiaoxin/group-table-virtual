@@ -13,6 +13,28 @@
         <ArrowUpDown class="w-4 h-4" />
         表单配置
       </button>
+      <button class="toolbar-btn" @click="toggleFilterModal">
+        <ArrowUpDown class="w-4 h-4" />
+        筛选
+      </button>
+      <button class="toolbar-btn" @click="add100">
+        <ArrowUpDown class="w-4 h-4" />
+        添加100
+      </button>
+      <button class="toolbar-btn" @click="add1000">
+        <ArrowUpDown class="w-4 h-4" />
+        添加1000
+      </button>
+      <button class="toolbar-btn" @click="add10000">
+        <ArrowUpDown class="w-4 h-4" />
+        添加10000
+      </button>
+      <button class="toolbar-btn" @click="addGroup">
+        分组
+      </button>
+      <button class="toolbar-btn" @click="showRenderCount">
+        渲染了多少条
+      </button>
     </div>
     <div class="toolbar-right">
       <button class="toolbar-btn" @click="exportData">
@@ -24,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, ref } from 'vue'
+import { computed, inject, nextTick, ref } from 'vue'
 import {
   Plus,
   Settings,
@@ -55,9 +77,61 @@ const activeFiltersCount = computed(() => tableStore.filters.length)
 const activeSortsCount = computed(() => tableStore.sorts.length)
 const groupBy = computed(() => tableStore.groupBy)
 
+const emits = defineEmits(['show-render-count'])
+
+
+const addGroup = () => {
+  tableStore.updateGroupBy("priority")
+}
+
+// 通过这里就可以看出，目前 TableView 里渲染时是把所有的数据都渲染了，没有使用虚拟渲染
+const showRenderCount = () => {
+  const nodes = document.querySelectorAll('.table-body > div')
+  console.log(nodes.length, "nodes.length")
+}
+
 const addRecord = () => {
   tableStore.addRecord()
 }
+
+const add100 = async () => {
+  for(let i=0;i<100;i++) {
+
+    await nextTick()
+    tableStore.addRecord()
+  }
+}
+
+const add1000 = async () => {
+  for(let i=0;i<1000;i++) {
+    await nextTick()
+    tableStore.addRecord()
+  }
+}
+
+const add10000 = async () => {
+  console.log('开始添加10000条记录，测试虚拟滚动性能...')
+  const startTime = performance.now()
+  
+  for(let i=0;i<10000;i++) {
+    tableStore.addRecord({
+      title: `测试任务 ${i + 1}`,
+      details: `这是第 ${i + 1} 条测试记录，用于验证虚拟滚动性能`,
+      assignee: `用户${i % 10 + 1}`,
+      status: ['进行中', '已完成', '待开始'][i % 3],
+      priority: ['重要紧急', '紧急不重要', '重要不紧急'][i % 3]
+    })
+    
+    // 每100条记录暂停一次，避免阻塞UI
+    if (i % 100 === 0) {
+      await nextTick()
+    }
+  }
+  
+  const endTime = performance.now()
+  console.log(`添加完成，耗时: ${(endTime - startTime).toFixed(2)}ms`)
+}
+
 
 const generateForm = () => {
   if (showFormGenerator) {

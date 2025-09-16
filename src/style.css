@@ -106,7 +106,7 @@ body {
 
 /* Firefox 滚动条 */
 * {
-  scrollbar-width: thin;
+  /* scrollbar-width: thin; */
   scrollbar-color: #cbd5e1 #f1f5f9;
 }
 
