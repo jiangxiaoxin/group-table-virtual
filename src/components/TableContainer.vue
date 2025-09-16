@@ -97,63 +97,69 @@
           @scroll="handleBodyScroll"
       >
         <div class="table-body" :style="{ width: totalTableWidth + 'px' }">
-          <div
-              v-for="(record, rowIndex) in displayRecords"
-              :data-key="`row-${record.id}-${rowIndex}`"
-              :key="`row-${record.id}-${rowIndex}`"
-              class="table-row"
-              :class="{
-              selected: selectedRecords.includes(record.id),
-              'dragging': dragState.isDragging && dragState.dragType === 'row' && dragState.dragIndex === rowIndex,
-              'drop-target': dragState.dropTarget === rowIndex && dragState.dragType === 'row'
-            }"
-              :draggable="!editingCell && !resizeState.isResizing"
-              @dragstart="startRowDrag($event, rowIndex)"
-              @dragend="endRowDrag"
-              @dragover="handleRowDragOver($event, rowIndex)"
-              @drop="handleRowDrop($event, rowIndex)"
-          >
-            <!-- 复选框列（固定左侧） -->
-            <div class="row-cell checkbox-cell fixed-checkbox">
-              <input
-                  type="checkbox"
-                  :checked="selectedRecords.includes(record.id)"
-                  @change="toggleRecordSelection(record.id)"
-              />
-            </div>
+          <!-- 虚拟滚动内容高度占位 -->
+          <div class="scroll-content" :style="{ height: totalHeight + 'px' }">
+            <!-- 可见区域容器，使用 translateY 放置 -->
+            <div class="visible-rows" :style="{ transform: `translateY(${renderOffset}px)`, height: renderHeight + 'px' }">
+              <div
+                  v-for="(record, i) in visibleRecords"
+                  :data-key="`row-${record.id}-${startIndex + i}`"
+                  :key="`row-${record.id}-${startIndex + i}`"
+                  class="table-row"
+                  :class="{
+                  selected: selectedRecords.includes(record.id),
+                  'dragging': dragState.isDragging && dragState.dragType === 'row' && dragState.dragIndex === (startIndex + i),
+                  'drop-target': dragState.dropTarget === (startIndex + i) && dragState.dragType === 'row'
+                }"
+                  :style="{ height: rowHeight + 'px' }"
+                  :draggable="!editingCell && !resizeState.isResizing"
+                  @dragstart="startRowDrag($event, startIndex + i)"
+                  @dragend="endRowDrag"
+                  @dragover="handleRowDragOver($event, startIndex + i)"
+                  @drop="handleRowDrop($event, startIndex + i)"
+              >
+                <!-- 复选框列（固定左侧） -->
+                <div class="row-cell checkbox-cell fixed-checkbox">
+                  <input
+                      type="checkbox"
+                      :checked="selectedRecords.includes(record.id)"
+                      @change="toggleRecordSelection(record.id)"
+                  />
+                </div>
 
-            <!-- 行拖拽手柄 -->
-            <div class="row-drag-handle" @mousedown.stop>
-              <GripVertical class="w-4 h-4" />
-            </div>
+                <!-- 行拖拽手柄 -->
+                <div class="row-drag-handle" @mousedown.stop>
+                  <GripVertical class="w-4 h-4" />
+                </div>
 
-            <!-- 数据列 -->
-            <div
-                v-for="(field, fieldIndex) in visibleFields"
-                :key="`cell-${record.id}-${field.id}-${fieldIndex}`"
-                class="row-cell"
-                :style="getColumnStyle(field)"
-                @click="handleCellClick(record.id, field.id)"
-                @dblclick="startEditCell(record.id, field.id)"
-            >
-              <!-- 编辑模式 -->
-              <CellEditor
-                  v-if="editingCell?.recordId === record.id && editingCell?.fieldId === field.id"
-                  :value="record[field.id]"
-                  :field="field"
-                  @update="updateCellValue(record.id, field.id, $event)"
-                  @finish="finishEditCell"
-                  @cancel="cancelEditCell"
-              />
+                <!-- 数据列 -->
+                <div
+                    v-for="(field, fieldIndex) in visibleFields"
+                    :key="`cell-${record.id}-${field.id}-${fieldIndex}`"
+                    class="row-cell"
+                    :style="getColumnStyle(field)"
+                    @click="handleCellClick(record.id, field.id)"
+                    @dblclick="startEditCell(record.id, field.id)"
+                >
+                  <!-- 编辑模式 -->
+                  <CellEditor
+                      v-if="editingCell?.recordId === record.id && editingCell?.fieldId === field.id"
+                      :value="record[field.id]"
+                      :field="field"
+                      @update="updateCellValue(record.id, field.id, $event)"
+                      @finish="finishEditCell"
+                      @cancel="cancelEditCell"
+                  />
 
-              <!-- 显示模式 -->
-              <CellDisplay
-                  v-else
-                  :value="record[field.id]"
-                  :field="field"
-                  :editing="false"
-              />
-              <!-- <div>{{ record }}</div> -->
+                  <!-- 显示模式 -->
+                  <CellDisplay
+                      v-else
+                      :value="record[field.id]"
+                      :field="field"
+                      :editing="false"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -281,14 +287,17 @@ const allSelected = computed(() => {
 
 const filteredRecordsLength = computed(() => filteredRecords.value?.length || 0)
 
-// 限制显示的记录数量以提高性能
-const displayRecords = computed(() => {
-  const records = filteredRecords.value
-  console.log("🚀 ~ records:", records)
-
-  return records
-  // return records ? records.slice(0, 100) : []
-})
+// 虚拟滚动参数
+const rowHeight = 48
+const overscan = 8 // 可见区域的行，上面减8行，下面加8行，作为缓存，避免滚动时，出现空白。但实际上只要滚动的够快，就一定会出现空白
+const scrollTop = ref(0)
+const startIndex = computed(() => Math.max(0, Math.floor(scrollTop.value / rowHeight) - overscan))
+const visibleCount = computed(() => Math.ceil((bodyScrollRef.value?.clientHeight || 0) / rowHeight))
+const endIndex = computed(() => Math.min(filteredRecords.value.length - 1, startIndex.value + visibleCount.value + overscan * 2))
+const visibleRecords = computed(() => filteredRecords.value.slice(startIndex.value, endIndex.value + 1))
+const totalHeight = computed(() => filteredRecords.value.length * rowHeight)
+const renderOffset = computed(() => startIndex.value * rowHeight)
+const renderHeight = computed(() => visibleRecords.value.length * rowHeight)
 
 // 计算表格总宽度
 const totalTableWidth = computed(() => {
@@ -327,6 +336,9 @@ const handleBodyScroll = (event: Event) => {
 
   // 直接用 body 的 scrollLeft 驱动表头位移
   headerOffset.value = target.scrollLeft
+
+  // 记录竖向滚动用于虚拟化
+  scrollTop.value = target.scrollTop
 
   // 使用 requestAnimationFrame 确保同步完成后再重置标志
   requestAnimationFrame(() => {
@@ -877,6 +889,18 @@ onUnmounted(() => {
 .table-body {
   min-height: 100%;
   background: white;
+}
+
+.scroll-content {
+  position: relative;
+  width: 100%;
+}
+
+.visible-rows {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
 }
 
 .table-row {

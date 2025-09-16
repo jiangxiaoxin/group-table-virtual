@@ -1,7 +1,7 @@
 <template>
   <div class="table-view">
     <!-- 顶部导航栏 -->
-    <AppHeader />
+    <!-- <AppHeader /> -->
     
     <div class="main-content">
       <!-- 侧边栏 -->

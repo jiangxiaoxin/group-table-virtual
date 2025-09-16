@@ -86,7 +86,7 @@ const addGroup = () => {
 
 // 通过这里就可以看出，目前 TableView 里渲染时是把所有的数据都渲染了，没有使用虚拟渲染
 const showRenderCount = () => {
-  const nodes = document.querySelectorAll('.table-body > div')
+  const nodes = document.querySelectorAll('.visible-rows > .table-row')
   console.log(nodes.length, "nodes.length")
 }
 

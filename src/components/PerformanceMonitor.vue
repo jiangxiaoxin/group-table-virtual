@@ -14,7 +14,7 @@
       </div>
       
       <div class="stat-item">
-        <span class="stat-label">可见记录数:</span>
+        <span class="stat-label">可见记录数,并不是渲染数:</span>
         <span class="stat-value">{{ visibleRecords }}</span>
       </div>
       
