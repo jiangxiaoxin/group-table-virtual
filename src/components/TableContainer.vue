@@ -97,71 +97,167 @@
           @scroll="handleBodyScroll"
       >
         <div class="table-body" :style="{ width: totalTableWidth + 'px' }">
-          <!-- 虚拟滚动内容高度占位 -->
-          <div class="scroll-content" :style="{ height: totalHeight + 'px' }">
-            <!-- 可见区域容器，使用 translateY 放置 -->
-            <div class="visible-rows" :style="{ transform: `translateY(${renderOffset}px)`, height: renderHeight + 'px' }">
-              <div
-                  v-for="(record, i) in visibleRecords"
-                  :data-key="`row-${record.id}-${startIndex + i}`"
-                  :key="`row-${record.id}-${startIndex + i}`"
-                  class="table-row"
-                  :class="{
-                  selected: selectedRecords.includes(record.id),
-                  'dragging': dragState.isDragging && dragState.dragType === 'row' && dragState.dragIndex === (startIndex + i),
-                  'drop-target': dragState.dropTarget === (startIndex + i) && dragState.dragType === 'row'
-                }"
-                  :style="{ height: rowHeight + 'px' }"
-                  :draggable="!editingCell && !resizeState.isResizing"
-                  @dragstart="startRowDrag($event, startIndex + i)"
-                  @dragend="endRowDrag"
-                  @dragover="handleRowDragOver($event, startIndex + i)"
-                  @drop="handleRowDrop($event, startIndex + i)"
-              >
-                <!-- 复选框列（固定左侧） -->
-                <div class="row-cell checkbox-cell fixed-checkbox">
-                  <input
-                      type="checkbox"
-                      :checked="selectedRecords.includes(record.id)"
-                      @change="toggleRecordSelection(record.id)"
-                  />
-                </div>
+          <!-- 分组模式（支持多层嵌套） -->
+          <template v-if="isGrouped">
+            <div class="group-section" v-for="group in groupedData" :key="group.key">
+              <div class="group-header" @click="toggleGroup(group.key)" :style="{ paddingLeft: 16 + group.level * 20 + 'px' }">
+                <ChevronDown class="w-4 h-4 transition-transform" :class="{ 'rotate-90': group.expanded }" />
+                <div class="group-badge" :style="{ backgroundColor: group.color }">{{ group.label }}</div>
+                <span class="group-count">{{ (group.records?.length ?? group.children?.reduce((n, c) => n + (c.records?.length ?? 0), 0) ?? 0) }} 条记录</span>
+              </div>
+              <div v-if="group.expanded">
+                <!-- 子分组（第二层） -->
+                <template v-if="group.children && group.children.length">
+                  <div class="group-section" v-for="child in group.children" :key="child.key">
+                    <div class="group-header" @click="toggleGroup(child.key)" :style="{ paddingLeft: 16 + child.level * 20 + 'px' }">
+                      <ChevronDown class="w-4 h-4 transition-transform" :class="{ 'rotate-90': child.expanded }" />
+                      <div class="group-badge" :style="{ backgroundColor: child.color }">{{ child.label }}</div>
+                      <span class="group-count">{{ child.records?.length ?? 0 }} 条记录</span>
+                    </div>
+                    <div v-if="child.expanded">
+                      <div
+                          v-for="record in child.records"
+                          :key="record.id"
+                          class="table-row"
+                          :class="{ selected: selectedRecords.includes(record.id) }"
+                          :style="{ height: rowHeight + 'px' }"
+                      >
+                        <div class="row-cell checkbox-cell fixed-checkbox">
+                          <input type="checkbox" :checked="selectedRecords.includes(record.id)" @change="toggleRecordSelection(record.id)" />
+                        </div>
+                        <div class="row-drag-handle" @mousedown.stop>
+                          <GripVertical class="w-4 h-4" />
+                        </div>
+                        <div
+                            v-for="(field, fieldIndex) in visibleFields"
+                            :key="`cell-${record.id}-${field.id}-${fieldIndex}`"
+                            class="row-cell"
+                            :style="getColumnStyle(field)"
+                            @click="handleCellClick(record.id, field.id)"
+                            @dblclick="startEditCell(record.id, field.id)"
+                        >
+                          <CellEditor
+                              v-if="editingCell?.recordId === record.id && editingCell?.fieldId === field.id"
+                              :value="record[field.id]"
+                              :field="field"
+                              @update="updateCellValue(record.id, field.id, $event)"
+                              @finish="finishEditCell"
+                              @cancel="cancelEditCell"
+                          />
+                          <CellDisplay v-else :value="record[field.id]" :field="field" :editing="false" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </template>
 
-                <!-- 行拖拽手柄 -->
-                <div class="row-drag-handle" @mousedown.stop>
-                  <GripVertical class="w-4 h-4" />
-                </div>
+                <!-- 叶子（单层分组） -->
+                <template v-else>
+                  <div
+                      v-for="record in group.records"
+                      :key="record.id"
+                      class="table-row"
+                      :class="{ selected: selectedRecords.includes(record.id) }"
+                      :style="{ height: rowHeight + 'px' }"
+                  >
+                    <div class="row-cell checkbox-cell fixed-checkbox">
+                      <input type="checkbox" :checked="selectedRecords.includes(record.id)" @change="toggleRecordSelection(record.id)" />
+                    </div>
+                    <div class="row-drag-handle" @mousedown.stop>
+                      <GripVertical class="w-4 h-4" />
+                    </div>
+                    <div
+                        v-for="(field, fieldIndex) in visibleFields"
+                        :key="`cell-${record.id}-${field.id}-${fieldIndex}`"
+                        class="row-cell"
+                        :style="getColumnStyle(field)"
+                        @click="handleCellClick(record.id, field.id)"
+                        @dblclick="startEditCell(record.id, field.id)"
+                    >
+                      <CellEditor
+                          v-if="editingCell?.recordId === record.id && editingCell?.fieldId === field.id"
+                          :value="record[field.id]"
+                          :field="field"
+                          @update="updateCellValue(record.id, field.id, $event)"
+                          @finish="finishEditCell"
+                          @cancel="cancelEditCell"
+                      />
+                      <CellDisplay v-else :value="record[field.id]" :field="field" :editing="false" />
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </template>
 
-                <!-- 数据列 -->
+          <!-- 非分组模式（虚拟滚动） -->
+          <template v-else>
+            <!-- 虚拟滚动内容高度占位 -->
+            <div class="scroll-content" :style="{ height: totalHeight + 'px' }">
+              <!-- 可见区域容器，使用 translateY 放置 -->
+              <div class="visible-rows" :style="{ transform: `translateY(${renderOffset}px)`, height: renderHeight + 'px' }">
                 <div
-                    v-for="(field, fieldIndex) in visibleFields"
-                    :key="`cell-${record.id}-${field.id}-${fieldIndex}`"
-                    class="row-cell"
-                    :style="getColumnStyle(field)"
-                    @click="handleCellClick(record.id, field.id)"
-                    @dblclick="startEditCell(record.id, field.id)"
+                    v-for="(record, i) in visibleRecords"
+                    :data-key="`row-${record.id}-${startIndex + i}`"
+                    :key="`row-${record.id}-${startIndex + i}`"
+                    class="table-row"
+                    :class="{
+                    selected: selectedRecords.includes(record.id),
+                    'dragging': dragState.isDragging && dragState.dragType === 'row' && dragState.dragIndex === (startIndex + i),
+                    'drop-target': dragState.dropTarget === (startIndex + i) && dragState.dragType === 'row'
+                  }"
+                    :style="{ height: rowHeight + 'px' }"
+                    :draggable="!editingCell && !resizeState.isResizing"
+                    @dragstart="startRowDrag($event, startIndex + i)"
+                    @dragend="endRowDrag"
+                    @dragover="handleRowDragOver($event, startIndex + i)"
+                    @drop="handleRowDrop($event, startIndex + i)"
                 >
-                  <!-- 编辑模式 -->
-                  <CellEditor
-                      v-if="editingCell?.recordId === record.id && editingCell?.fieldId === field.id"
-                      :value="record[field.id]"
-                      :field="field"
-                      @update="updateCellValue(record.id, field.id, $event)"
-                      @finish="finishEditCell"
-                      @cancel="cancelEditCell"
-                  />
+                  <!-- 复选框列（固定左侧） -->
+                  <div class="row-cell checkbox-cell fixed-checkbox">
+                    <input
+                        type="checkbox"
+                        :checked="selectedRecords.includes(record.id)"
+                        @change="toggleRecordSelection(record.id)"
+                    />
+                  </div>
 
-                  <!-- 显示模式 -->
-                  <CellDisplay
-                      v-else
-                      :value="record[field.id]"
-                      :field="field"
-                      :editing="false"
-                  />
+                  <!-- 行拖拽手柄 -->
+                  <div class="row-drag-handle" @mousedown.stop>
+                    <GripVertical class="w-4 h-4" />
+                  </div>
+
+                  <!-- 数据列 -->
+                  <div
+                      v-for="(field, fieldIndex) in visibleFields"
+                      :key="`cell-${record.id}-${field.id}-${fieldIndex}`"
+                      class="row-cell"
+                      :style="getColumnStyle(field)"
+                      @click="handleCellClick(record.id, field.id)"
+                      @dblclick="startEditCell(record.id, field.id)"
+                  >
+                    <!-- 编辑模式 -->
+                    <CellEditor
+                        v-if="editingCell?.recordId === record.id && editingCell?.fieldId === field.id"
+                        :value="record[field.id]"
+                        :field="field"
+                        @update="updateCellValue(record.id, field.id, $event)"
+                        @finish="finishEditCell"
+                        @cancel="cancelEditCell"
+                    />
+
+                    <!-- 显示模式 -->
+                    <CellDisplay
+                        v-else
+                        :value="record[field.id]"
+                        :field="field"
+                        :editing="false"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          </template>
         </div>
       </div>
     </div>
@@ -298,6 +394,70 @@ const visibleRecords = computed(() => filteredRecords.value.slice(startIndex.val
 const totalHeight = computed(() => filteredRecords.value.length * rowHeight)
 const renderOffset = computed(() => startIndex.value * rowHeight)
 const renderHeight = computed(() => visibleRecords.value.length * rowHeight)
+
+// 分组聚合（支持多字段）
+const groupByFieldIds = ref<string[] | null>(['priority', 'status'])
+const expandedGroups = ref<Record<string, boolean>>({})
+const isGrouped = computed(() => Array.isArray(groupByFieldIds.value) && groupByFieldIds.value.length > 0)
+
+type GroupNode = {
+  key: string
+  label: string
+  color: string
+  expanded: boolean
+  level: number
+  // 叶子节点：有 records；非叶子：有 children
+  records?: any[]
+  children?: GroupNode[]
+}
+
+const buildGroups = (rows: any[], fields: string[], level = 0): GroupNode[] => {
+  if (fields.length === 0) {
+    return [{
+      key: '__leaf__',
+      label: '',
+      color: 'transparent',
+      expanded: true,
+      level,
+      records: rows,
+    }]
+  }
+  const field = fields[0]
+  const map = new Map<string, any[]>()
+  for (const r of rows) {
+    const key = (r as any)[field] || '未分组'
+    if (!map.has(key)) map.set(key, [])
+    map.get(key)!.push(r)
+  }
+  const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57', '#a8e6cf', '#ff8b94']
+  let i = 0
+  return Array.from(map.entries()).map(([key, records]) => {
+    const nodeKey = `${level}:${field}:${key}`
+    const node: GroupNode = {
+      key: nodeKey,
+      label: String(key),
+      color: colors[i++ % colors.length],
+      expanded: expandedGroups.value[nodeKey] ?? true,
+      level,
+    }
+    const children = buildGroups(records, fields.slice(1), level + 1)
+    if (fields.length === 1) {
+      node.records = records
+    } else {
+      node.children = children
+    }
+    return node
+  })
+}
+
+const groupedData = computed<GroupNode[]>(() => {
+  if (!isGrouped.value) return []
+  return buildGroups(filteredRecords.value, groupByFieldIds.value!)
+})
+
+const toggleGroup = (key: string) => {
+  expandedGroups.value[key] = !(expandedGroups.value[key] ?? true)
+}
 
 // 计算表格总宽度
 const totalTableWidth = computed(() => {
@@ -446,7 +606,7 @@ const startRowDrag = (event: DragEvent, index: number) => {
     return
   }
 
-  const record = displayRecords.value[index]
+  const record = filteredRecords.value[index]
   if (!record) return
 
   dragState.value = {
@@ -901,6 +1061,40 @@ onUnmounted(() => {
   top: 0;
   left: 0;
   right: 0;
+}
+
+/* 分组样式 */
+.group-section {
+  position: relative;
+}
+
+.group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  cursor: pointer;
+  font-weight: 500;
+  height: 40px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.group-badge {
+  padding: 4px 8px;
+  border-radius: 12px;
+  color: white;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.group-count {
+  color: #64748b;
+  font-size: 14px;
+  font-weight: normal;
 }
 
 .table-row {
