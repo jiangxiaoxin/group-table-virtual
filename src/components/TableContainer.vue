@@ -100,19 +100,25 @@
           <!-- 分组模式（支持多层嵌套） -->
           <template v-if="isGrouped">
             <div class="group-section" v-for="group in groupedData" :key="group.key">
-              <div class="group-header" @click="toggleGroup(group.key)" :style="{ paddingLeft: 16 + group.level * 20 + 'px' }">
-                <ChevronDown class="w-4 h-4 transition-transform" :class="{ 'rotate-90': group.expanded }" />
-                <div class="group-badge" :style="{ backgroundColor: group.color }">{{ group.label }}</div>
-                <span class="group-count">{{ (group.records?.length ?? group.children?.reduce((n, c) => n + (c.records?.length ?? 0), 0) ?? 0) }} 条记录</span>
+              <div class="group-header" @click="toggleGroup(group.key)">
+                <!-- <div class="fixed-checkbox-spacer"></div> -->
+                <div class="group-header-cells" :style="{ left: 16 + group.level * 48 + 'px' }" style="position: sticky;">
+                  <ChevronRight class="w-4 h-4 transition-transform" :class="{ 'rotate-90': group.expanded }" />
+                  <div class="group-badge" :style="{ backgroundColor: group.color }">{{ group.label }}</div>
+                  <span class="group-count">{{ (group.records?.length ?? group.children?.reduce((n, c) => n + (c.records?.length ?? 0), 0) ?? 0) }} 条记录</span>
+                </div>
               </div>
               <div v-if="group.expanded">
                 <!-- 子分组（第二层） -->
                 <template v-if="group.children && group.children.length">
                   <div class="group-section" v-for="child in group.children" :key="child.key">
-                    <div class="group-header" @click="toggleGroup(child.key)" :style="{ paddingLeft: 16 + child.level * 20 + 'px' }">
-                      <ChevronDown class="w-4 h-4 transition-transform" :class="{ 'rotate-90': child.expanded }" />
-                      <div class="group-badge" :style="{ backgroundColor: child.color }">{{ child.label }}</div>
-                      <span class="group-count">{{ child.records?.length ?? 0 }} 条记录</span>
+                    <div class="group-header" @click="toggleGroup(child.key)">
+                      <!-- <div class="fixed-checkbox-spacer"></div> -->
+                      <div class="group-header-cells" :style="{ left: 16 + child.level * 48 + 'px' }" style="position: sticky;">
+                        <ChevronRight class="w-4 h-4 transition-transform" :class="{ 'rotate-90': child.expanded }" />
+                        <div class="group-badge" :style="{ backgroundColor: child.color }">{{ child.label }}</div>
+                        <span class="group-count">{{ child.records?.length ?? 0 }} 条记录</span>
+                      </div>
                     </div>
                     <div v-if="child.expanded">
                       <div
@@ -307,7 +313,7 @@
 
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
-import { Trash2, RefreshCw, Loader2, Database, GripVertical, ChevronDown, Calendar } from 'lucide-vue-next'
+import { Trash2, RefreshCw, Loader2, Database, GripVertical, ChevronDown, Calendar, ChevronRight } from 'lucide-vue-next'
 import { useTableStore } from '@/stores/table'
 import { getFieldIcon } from '@/utils'
 import CellEditor from './CellEditor.vue'
@@ -1080,7 +1086,22 @@ onUnmounted(() => {
   height: 40px;
   position: sticky;
   top: 0;
-  z-index: 5;
+  left: 0; /* 使横向滚动时固定在可视区域左侧 */
+  right: 0; /* 拉伸到可视区域宽度 */
+  z-index: 15;
+}
+
+.group-header .fixed-checkbox-spacer {
+  width: 48px;
+  min-width: 48px;
+  max-width: 48px;
+  flex-shrink: 0;
+}
+
+.group-header-cells {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .group-badge {
