@@ -21,19 +21,22 @@
         <ArrowUpDown class="w-4 h-4" />
         添加100
       </button>
-      <button class="toolbar-btn" @click="add1000">
+      <!-- <button class="toolbar-btn" @click="add1000">
         <ArrowUpDown class="w-4 h-4" />
         添加1000
-      </button>
+      </button> -->
       <button class="toolbar-btn" @click="add10000">
         <ArrowUpDown class="w-4 h-4" />
         添加10000
       </button>
-      <button class="toolbar-btn" @click="addGroup">
+      <!-- <button class="toolbar-btn" @click="addGroup">
         分组
-      </button>
-      <button class="toolbar-btn" @click="showRenderCount">
+      </button> -->
+      <!-- <button class="toolbar-btn" @click="showRenderCount">
         渲染了多少条
+      </button> -->
+      <button class="toolbar-btn" @click="clearLocalStorage">
+        清空localstorage
       </button>
     </div>
     <div class="toolbar-right">
@@ -132,6 +135,9 @@ const add10000 = async () => {
   console.log(`添加完成，耗时: ${(endTime - startTime).toFixed(2)}ms`)
 }
 
+const clearLocalStorage = () => {
+  localStorage.clear()
+}
 
 const generateForm = () => {
   if (showFormGenerator) {

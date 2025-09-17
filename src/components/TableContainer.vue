@@ -351,7 +351,7 @@ const renderHeight = computed(() => visibleRecords.value.length * rowHeight)
 // 分组聚合（支持多字段）
 // 'score'
 // status
-const groupByFieldIds = ref<string[] | null>(['priority', 'score', 'status' ])
+const groupByFieldIds = ref<string[] | null>(['priority', 'score', 'status', 'count' ])
 const expandedGroups = ref<Record<string, boolean>>({})
 const isGrouped = computed(() => Array.isArray(groupByFieldIds.value) && groupByFieldIds.value.length > 0)
 

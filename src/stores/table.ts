@@ -7,19 +7,11 @@ export const useTableStore = defineStore("table", () => {
   // 状态 - 添加默认值
   const fields = ref<Field[]>([
     { id: "id", name: "id", type: "text", width: 200, visible: true, required: true },
-    { id: "title", name: "任务描述123", type: "text", width: 200, visible: true, required: true },
-    { id: "details", name: "任务情况总结", type: "text", width: 250, visible: true },
-    { id: "assignee", name: "任务执行人", type: "user", width: 120, visible: true },
-    { id: "status", name: "进展", type: "select", width: 100, visible: true, options: ["进行中", "已完成", "待开始"] },
-    { id: "startDate", name: "开始日期", type: "date", width: 120, visible: true },
-    { id: "endDate", name: "预计完成日期", type: "date", width: 140, visible: true },
-    { id: "isOverdue", name: "是否延期", type: "checkbox", width: 100, visible: true },
-    { id: "completedDate", name: "实际完成日期", type: "date", width: 140, visible: true },
     {
       id: "priority",
       name: "优先级",
       type: "select",
-      width: 100,
+      width: 120,
       visible: true,
       options: ["重要紧急", "紧急不重要", "重要不紧急"],
     },
@@ -27,10 +19,29 @@ export const useTableStore = defineStore("table", () => {
       id: "score",
       name: "分数等级",
       type: "select",
-      width: 100,
+      width: 120,
       visible: true,
       options: ["a", "b", "c"],
     },
+    { id: "status", name: "进展", type: "select", width: 100, visible: true, options: ["进行中", "已完成", "待开始"] },
+    {
+      id: 'count',
+      name: '数量',
+      type: 'number',
+      width: 100,
+      visible: true,
+    },
+    { id: "title", name: "任务描述123", type: "text", width: 200, visible: true, required: true },
+    { id: "details", name: "任务情况总结", type: "text", width: 250, visible: true },
+    { id: "assignee", name: "任务执行人", type: "user", width: 120, visible: true },
+    
+   
+    { id: "startDate", name: "开始日期", type: "date", width: 120, visible: true },
+    { id: "endDate", name: "预计完成日期", type: "date", width: 140, visible: true },
+    { id: "isOverdue", name: "是否延期", type: "checkbox", width: 100, visible: true },
+    { id: "completedDate", name: "实际完成日期", type: "date", width: 140, visible: true },
+    
+   
   ])
 
 
@@ -47,7 +58,8 @@ export const useTableStore = defineStore("table", () => {
     isOverdue: false,
     completedDate: "",
     priority: "重要紧急",
-    score: 'a'
+    score: 'a',
+    count: 10
   },
   {
     id: "2",
@@ -62,7 +74,8 @@ export const useTableStore = defineStore("table", () => {
     isOverdue: false,
     completedDate: "2024-11-16",
     priority: "重要紧急",
-    score: 'b'
+    score: 'b',
+    count: 20,
   },
   {
     id: "3",
@@ -77,7 +90,8 @@ export const useTableStore = defineStore("table", () => {
     isOverdue: false,
     completedDate: "",
     priority: "紧急不重要",
-    score: 'c'
+    score: 'c',
+    count: 30,
   },
   {
     id: "4",
@@ -92,7 +106,8 @@ export const useTableStore = defineStore("table", () => {
     isOverdue: false,
     completedDate: "",
     priority: "紧急不重要",
-    score: 'a'
+    score: 'a',
+    count: 40,
   },
   {
     id: "5",
@@ -107,7 +122,8 @@ export const useTableStore = defineStore("table", () => {
     isOverdue: false,
     completedDate: "",
     priority: "重要不紧急",
-    score: 'b'
+    score: 'b',
+    count: 50,
   }]
 
 
@@ -136,7 +152,8 @@ export const useTableStore = defineStore("table", () => {
       isOverdue: false,
       completedDate: "",
       priority: "重要不紧急",
-      score
+      score,
+      count: Math.floor(Math.random() * 100) % 10,
     }
   })
 
