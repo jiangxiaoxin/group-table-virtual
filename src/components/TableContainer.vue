@@ -97,12 +97,14 @@
           @scroll="handleBodyScroll"
       >
         <div class="table-body" :style="{ width: totalTableWidth + 'px' }">
-          <!-- 分组模式（扁平化渲染，任意层） -->
+          <!-- 分组模式（扁平化渲染 + 虚拟滚动） -->
           <template v-if="isGrouped">
-            <div v-for="row in flatRows" :key="row.key">
+            <div class="scroll-content" :style="{ height: flatTotalHeight + 'px' }">
+              <div class="visible-rows" :style="{ transform: `translateY(${flatRenderOffset}px)` }">
+                <div v-for="row in visibleFlatRows" :key="row.key">
               <!-- 分组头行（sticky，横向不滚动） -->
               <div v-if="row.type === 'group'" class="group-header" @click="toggleGroup(row.key)">
-                <div class="group-header-cells" :style="{ left: 16 + row.level * 48 + 'px' }" style="position: sticky;">
+                <div class="group-header-cells" :style="{ left: 16 + row.level * 48 + 'px' }" style="position: sticky; height: 40px;">
                   <ChevronRight class="w-4 h-4 transition-transform" :class="{ 'rotate-90': expandedGroups[row.key] ?? true }" />
                   <div class="group-badge" :style="{ backgroundColor: row.color }">{{ row.label }}</div>
                   <span class="group-count">{{ row.count }} 条记录</span>
@@ -134,6 +136,8 @@
                       @cancel="cancelEditCell"
                   />
                   <CellDisplay v-else :value="row.record[field.id]" :field="field" :editing="false" />
+                </div>
+              </div>
                 </div>
               </div>
             </div>
@@ -435,6 +439,45 @@ const flatRows = computed<FlatRow[]>(() => {
   flattenGroups(groupedData.value, rows)
   return rows
 })
+
+// 扁平列表虚拟滚动（分组头高度 groupHeaderHeight，记录行高度 rowHeight）
+const groupHeaderHeight = 40
+const flatItemHeights = computed(() => flatRows.value.map(r => r.type === 'group' ? groupHeaderHeight : rowHeight))
+const flatPrefixHeights = computed(() => {
+  const arr: number[] = new Array(flatItemHeights.value.length)
+  let acc = 0
+  for (let i = 0; i < flatItemHeights.value.length; i++) {
+    arr[i] = acc
+    acc += flatItemHeights.value[i]
+  }
+  return arr
+})
+const flatTotalHeight = computed(() => {
+  const n = flatPrefixHeights.value.length
+  if (n === 0) return 0
+  const lastHeight = flatItemHeights.value[n - 1] || 0
+  return flatPrefixHeights.value[n - 1] + lastHeight
+})
+
+// 二分查找：根据 scrollTop 找到第一个可见项索引
+function lowerBound(prefix: number[], target: number): number {
+  let lo = 0, hi = prefix.length - 1, ans = prefix.length
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1
+    if (prefix[mid] >= target) { ans = mid; hi = mid - 1 } else { lo = mid + 1 }
+  }
+  return Math.max(0, ans - 1)
+}
+
+const flatStartIndex = computed(() => lowerBound(flatPrefixHeights.value, scrollTop.value) - overscan)
+const flatVisibleCount = computed(() => {
+  const h = bodyScrollRef.value?.clientHeight || 0
+  // 粗略估计：用记录行高度做近似窗口大小
+  return Math.ceil(h / rowHeight) + overscan * 2
+})
+const flatEndIndex = computed(() => Math.min(flatRows.value.length - 1, (flatStartIndex.value + flatVisibleCount.value)))
+const visibleFlatRows = computed(() => flatRows.value.slice(Math.max(0, flatStartIndex.value), flatEndIndex.value + 1))
+const flatRenderOffset = computed(() => flatPrefixHeights.value[Math.max(0, flatStartIndex.value)] || 0)
 
 // 计算表格总宽度
 const totalTableWidth = computed(() => {
