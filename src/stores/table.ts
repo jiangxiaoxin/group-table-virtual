@@ -23,6 +23,14 @@ export const useTableStore = defineStore("table", () => {
       visible: true,
       options: ["重要紧急", "紧急不重要", "重要不紧急"],
     },
+    {
+      id: "score",
+      name: "分数等级",
+      type: "select",
+      width: 100,
+      visible: true,
+      options: ["a", "b", "c"],
+    },
   ])
 
 
@@ -39,6 +47,7 @@ export const useTableStore = defineStore("table", () => {
     isOverdue: false,
     completedDate: "",
     priority: "重要紧急",
+    score: 'a'
   },
   {
     id: "2",
@@ -53,6 +62,7 @@ export const useTableStore = defineStore("table", () => {
     isOverdue: false,
     completedDate: "2024-11-16",
     priority: "重要紧急",
+    score: 'b'
   },
   {
     id: "3",
@@ -67,6 +77,7 @@ export const useTableStore = defineStore("table", () => {
     isOverdue: false,
     completedDate: "",
     priority: "紧急不重要",
+    score: 'c'
   },
   {
     id: "4",
@@ -81,6 +92,7 @@ export const useTableStore = defineStore("table", () => {
     isOverdue: false,
     completedDate: "",
     priority: "紧急不重要",
+    score: 'a'
   },
   {
     id: "5",
@@ -95,10 +107,22 @@ export const useTableStore = defineStore("table", () => {
     isOverdue: false,
     completedDate: "",
     priority: "重要不紧急",
+    score: 'b'
   }]
 
 
   const autoAddRecords: Array<Record> = new Array(100).fill(null).map((item, index) => {
+    let score = ['a','b','c'][index % 3]
+    let statusOptions = fields.value.find(item => item.id === 'status')?.options!
+    let status
+    let v = Math.random() * 100
+    if(v >= 60) {
+      status = statusOptions[0]
+    } else if( v>= 40) {
+      status = statusOptions[1]
+    } else {
+      status = statusOptions[2]
+    }
     return {
       id: (index + baseRecords.length + 1).toString(),
       createdAt: "2024-01-05T00:00:00Z",
@@ -106,12 +130,13 @@ export const useTableStore = defineStore("table", () => {
       title: "开发新产品",
       details: "任务执行人黄泡泡准备开始新产品开发",
       assignee: "黄泡泡",
-      status: "待开始",
+      status,
       startDate: "2024-12-03",
       endDate: "2025-10-01",
       isOverdue: false,
       completedDate: "",
       priority: "重要不紧急",
+      score
     }
   })
 
