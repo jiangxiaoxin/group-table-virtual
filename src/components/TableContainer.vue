@@ -417,9 +417,16 @@ const toggleGroup = (key: string) => {
 
 // 扁平化分组用于渲染（任意层）
 type FlatRow = { type: 'group' | 'record'; key: string; level: number; count?: number; label?: string; color?: string; record?: any }
+const countRecordsDeep = (node: GroupNode): number => {
+  if (node.records) return node.records.length
+  if (node.children && node.children.length) {
+    return node.children.reduce((sum, child) => sum + countRecordsDeep(child), 0)
+  }
+  return 0
+}
 const flattenGroups = (nodes: GroupNode[], out: FlatRow[]) => {
   for (const node of nodes) {
-    const count = node.records?.length ?? node.children?.reduce((n, c) => n + (c.records?.length ?? 0), 0) ?? 0
+    const count = countRecordsDeep(node)
     out.push({ type: 'group', key: node.key, level: node.level, count, label: node.label, color: node.color })
     if (node.expanded) {
       if (node.children && node.children.length) {
